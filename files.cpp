@@ -1,4 +1,3 @@
-// Работа с путями и потоками Linux. Здесь не требуется знать формат записи.
 #include "files.hpp"
 #include "errors.hpp"
 #include <cerrno>
@@ -10,7 +9,6 @@
 using namespace std;
 namespace fs = filesystem;
 
-// Linux снимает flock при закрытии дескриптора, даже если процесс завершился аварийно.
 DirectoryLock::DirectoryLock(const fs::path& directory) {
     fd = open(directory.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (fd < 0) throw FileError("Не удалось открыть рабочий каталог.");
@@ -39,7 +37,6 @@ bool dataFileExists(const fs::path& path) {
     return true;
 }
 
-// Отличает отсутствующий файл от запрета доступа и возвращает открытый поток.
 ifstream openInput(const fs::path& path) {
     if (!dataFileExists(path)) throw FileError("Файл отсутствует: " + path.filename().string());
     ifstream input(path, ios::binary);
@@ -51,12 +48,11 @@ ifstream openInput(const fs::path& path) {
     throw FileError("Не удалось открыть файл: " + name);
 }
 
-// mkstemp атомарно создаёт отдельный файл с правами владельца и подставляет уникальное имя.
 TemporaryFile::TemporaryFile(const fs::path& path) : target(path) {
     string pattern = path.string() + ".XXXXXX";
     int fd = mkstemp(pattern.data());
     if (fd < 0) throw FileError("Не удалось создать временный файл для " + path.string());
-    close(fd);  // Дальше данные читает и пишет обычный поток C++.
+    close(fd);
     temporary = pattern;
     stream.open(temporary, ios::binary | ios::in | ios::out);
     if (!stream) {
@@ -66,7 +62,6 @@ TemporaryFile::TemporaryFile(const fs::path& path) : target(path) {
     }
 }
 
-// Если запись или подтверждение сорвалось, убирает только временный файл.
 TemporaryFile::~TemporaryFile() {
     if (!committed) {
         if (stream.is_open()) stream.close();
@@ -75,7 +70,6 @@ TemporaryFile::~TemporaryFile() {
     }
 }
 
-// Закрытие сбрасывает буфер потока. После успешного rename новое имя указывает на готовую копию.
 void TemporaryFile::commit() {
     stream.close();
     if (!stream) throw FileError("Ошибка сохранения " + target.string());

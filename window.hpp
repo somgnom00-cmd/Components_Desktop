@@ -1,4 +1,3 @@
-// Главное окно показывает основной склад или сохранённый файл дефицита.
 #pragma once
 #include "inventory.hpp"
 #include <QMainWindow>
@@ -28,15 +27,15 @@ class StockWindow : public QMainWindow {
     QComboBox *status, *order, *direction;
     QTableWidget* table;
     QPushButton *edit, *remove;
-    void refresh();                          // Заново проверяет файл и заполняет таблицу.
-    void showFile(FileKind kind);            // Снимает фильтры при переключении файла.
-    void appendRow(const Component& item);    // Отображает одну прочитанную позицию.
+    void refresh();
+    void showFile(FileKind kind);
+    void appendRow(const Component& item);
     void addItem(bool editing);
     void createBase();
     void deleteItem();
     void updateSelection();
     string selectedKey() const;
-    void perform(void (StockWindow::*action)());  // Единая обработка ошибок команд окна.
+    void perform(void (StockWindow::*action)());
     void allItems();
     void selection();
     void exportSelection();

@@ -22,13 +22,11 @@
 
 using namespace std;
 
-// Сумма остаётся целым числом копеек, даже если в таблице она показана в рублях.
 static QString rubles(int64_t value) {
     return QString("%1,%2").arg(QLocale(QLocale::Russian).toString(static_cast<qlonglong>(value / 100)))
                            .arg(static_cast<int>(value % 100), 2, 10, QChar('0'));
 }
 
-// Значок микросхемы рисуется средствами Qt, поэтому в проекте нет внешних картинок.
 static QPixmap chipIcon() {
     QPixmap image(38, 38);
     image.fill(Qt::transparent);
@@ -54,7 +52,6 @@ StockWindow::StockWindow(const filesystem::path& directory, const Key& key) : in
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    // Оформление ограничено рабочей областью, чтобы не менять формы входа и ввода.
     central->setStyleSheet(R"(
         QWidget#workspace { background: #F2F5FA; }
         QWidget#workspace QTableWidget::item { padding: 0 5px; }
@@ -201,7 +198,6 @@ StockWindow::StockWindow(const filesystem::path& directory, const Key& key) : in
     perform(&StockWindow::allItems);
 }
 
-// Ошибка чтения или записи завершает текущую команду. Окно остаётся открытым.
 void StockWindow::perform(void (StockWindow::*action)()) {
     try { (this->*action)(); }
     catch (const exception& e) {
@@ -271,7 +267,6 @@ void StockWindow::displayPage() {
     const QString query = search->text().trimmed();
     const int state = status->currentIndex() - 1;
     int count = 0;
-    // Отбираем строки до разбивки на страницы. В таблицу попадает не больше 100 строк.
     auto showMatch = [&](const Component& item) {
         if (!query.isEmpty() && !QString::fromUtf8(item.model).contains(query, Qt::CaseInsensitive)
             && !QString::fromUtf8(item.manufacturer).contains(query, Qt::CaseInsensitive)) return;
@@ -280,7 +275,6 @@ void StockWindow::displayPage() {
     };
     try {
         if (catalog) {
-            // Даже если стоимость не помещается в int64_t, каталог должен открываться для правки.
             try {
                 const auto info = inventory.summary();
                 stats->setText(QString("Весь склад     •     Позиций: %1     •     В наличии: %2 шт.     •     Стоимость: %3 ₽     •     В дефиците: %4")
@@ -324,7 +318,6 @@ void StockWindow::displayPage() {
                            ? "Файл пуст." : "Совпадений нет.");
 }
 
-// Текст для вставки в редактор: только то, что видно на текущей странице.
 void StockWindow::copyPage() {
     QString text;
     for (int row = -1; row < table->rowCount(); ++row) {
@@ -341,7 +334,6 @@ void StockWindow::copyPage() {
 
 void StockWindow::showFile(FileKind kind) {
     current = kind; number->clear(); category->clear(); search->clear();
-    // Меняем сразу три поля и читаем файл один раз, после их сброса.
     QSignalBlocker a(order), b(direction), c(status);
     order->setCurrentIndex(0); direction->setCurrentIndex(0); status->setCurrentIndex(0);
     refresh();
@@ -366,7 +358,6 @@ string StockWindow::selectedKey() const {
     return table->item(table->currentRow(), 0)->text().toStdString();
 }
 
-// Первичное наполнение можно отменить целиком, пока пользователь не нажал «Создать базу».
 void StockWindow::createBase() {
     auto base = inventory.create();
     int count = 0;

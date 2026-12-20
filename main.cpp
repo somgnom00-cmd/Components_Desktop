@@ -1,4 +1,3 @@
-// После входа приложение открывает главное окно. Данные находятся в data рядом с программой.
 #include "window.hpp"
 #include "dialogs.hpp"
 #include "errors.hpp"

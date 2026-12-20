@@ -1,4 +1,3 @@
-// Контрольный пример и автоматические проверки функций К01–К12.
 #include "account.hpp"
 #include "inventory.hpp"
 #include "errors.hpp"
@@ -12,12 +11,10 @@
 using namespace std;
 namespace fs = filesystem;
 
-// Проверяет условие теста. При расхождении прерывает сценарий с указанным сообщением.
 static void check(bool condition, const string& message) {
     if (!condition) throw runtime_error(message);
 }
 
-// Выполняет проверяемое действие и требует исключение с ожидаемым фрагментом текста.
 template<class Action>
 static void rejects(Action action, const string& expected) {
     try { action(); }
@@ -28,21 +25,18 @@ static void rejects(Action action, const string& expected) {
     throw runtime_error("Ожидалась ошибка: " + expected);
 }
 
-// Читает байты тестового файла целиком для побайтового сравнения до и после операции.
 static string bytes(const fs::path& file) {
     ifstream in(file, ios::binary);
     check(bool(in), "Ошибка чтения тестового файла.");
     return string(istreambuf_iterator<char>(in), {});
 }
 
-// Записывает контрольную последовательность в тестовый файл, в том числе для имитации повреждения.
 static void put(const fs::path& file, const string& data) {
     ofstream out(file, ios::binary | ios::trunc);
     out.write(data.data(), data.size());
     check(bool(out), "Ошибка подготовки тестового файла.");
 }
 
-// Проверяет рабочие и ошибочные сценарии на трёх позициях в переданном временном каталоге.
 static void scenario(const fs::path& dir) {
     DirectoryLock lock(dir);
     rejects([&]{ DirectoryLock secondWindow(dir); }, "уже открыт");
@@ -138,7 +132,6 @@ static void scenario(const fs::path& dir) {
     Inventory next(dir,signIn(dir,"klad","контроль123"));
     check(next.find("RAM-02")->quantity == 5,"Данные после входа");
     cout << "К11 — повторный вход и сохранность данных\n";
-    // 2 × 450000 + 5 × 120000 = 1500000 копеек. Списанный SSD-03 даёт 0.
     auto sum = next.summary();
     check(sum.total == 1500000 && sum.deficit == 1,"Сводка по складу");
     check(empty.summary().total == 0 && empty.summary().deficit == 0,"Сводка по пустому складу");
@@ -154,7 +147,6 @@ static void scenario(const fs::path& dir) {
     db.moveStock("SSD-01", -1);
     check(bytes(main) == initial, "Выдача и приход затронули другие записи");
 
-    // У слишком большого файла проверяется размер до перебора содержимого.
     fs::remove(second);
     fs::create_symlink(main, second);
     rejects([&]{db.selectLow();}, "обычный файл");
@@ -169,13 +161,12 @@ static void scenario(const fs::path& dir) {
         rejects([&]{signIn(dir,"klad","ошибка");}, "Неверный логин или пароль");
     check(loginWait(dir) > 0, "Нет паузы после пяти ошибок");
     rejects([&]{signIn(dir,"klad","контроль123");}, "Слишком много попыток");
-    put(dir / "attempts.txt", "5 1\n");  // Время паузы уже истекло.
+    put(dir / "attempts.txt", "5 1\n");
     check(sameKey(key, signIn(dir,"klad","контроль123")), "Вход после паузы");
     check(!fs::exists(dir / "attempts.txt"), "Счётчик не сброшен");
     cout << "Проверки движения товара, блокировки и ограничений прошли.\n";
 }
 
-// Создаёт отдельный каталог для каждого запуска, выполняет сценарий и возвращает код результата.
 int main() {
     char pattern[] = "/tmp/components-tests-XXXXXX";
     if (!mkdtemp(pattern)) return 1;

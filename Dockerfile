@@ -1,4 +1,3 @@
-# Сборка и тестирование в отдельном образе.
 FROM debian:bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential pkg-config qt6-base-dev qt6-qpa-plugins libssl-dev \
@@ -12,7 +11,6 @@ RUN chown -R 1000:1000 /src
 USER 1000:1000
 RUN make test
 
-# Для запуска компилятор и исходники не требуются.
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libqt6widgets6 qt6-qpa-plugins libssl3 fonts-dejavu-core \

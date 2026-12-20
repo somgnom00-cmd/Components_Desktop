@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Запуск окна Qt в Docker Engine с локальным X11/XWayland.
 set -euo pipefail
 
 cd -- "$(dirname -- "$0")"
@@ -22,7 +21,6 @@ if [[ ! "${DISPLAY:-}" =~ ^(:|unix:|unix/:)[0-9]+(\.[0-9]+)?$ ]]; then
     echo 'Нужен локальный сеанс X11 или XWayland (DISPLAY=:0, например).' >&2
     exit 1
 fi
-# Изолированный контейнер использует сокет локального графического сеанса.
 display_tail=${DISPLAY##*:}
 display_number=${display_tail%%.*}
 if [[ ! -S "/tmp/.X11-unix/X$display_number" ]]; then
@@ -40,19 +38,16 @@ if [[ ! -O data || ! -w data ]]; then
     exit 1
 fi
 
-# Повторная сборка после изменения исходников: bash docker-run.sh --build
 if [[ ${1:-} == --build ]] || ! docker image inspect "$image" >/dev/null 2>&1; then
     echo "Сборка образа $image..."
     docker build -t "$image" .
 fi
 
-# Копируем только cookie выбранного дисплея; не отключаем контроль доступа X11.
 umask 077
 auth_dir=$(mktemp -d)
 trap 'rm -rf -- "$auth_dir"' EXIT
 auth_file="$auth_dir/Xauthority"
 : > "$auth_file"
-# FamilyWild позволяет использовать cookie с иным именем хоста контейнера.
 cookie=$(xauth nlist "$DISPLAY")
 if [[ -z "$cookie" ]]; then
     echo 'Не удалось получить авторизацию X11. Проверьте DISPLAY и XAUTHORITY.' >&2

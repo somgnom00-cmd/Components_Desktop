@@ -1,4 +1,3 @@
-# Qt Widgets нужен окнам, libcrypto — входу и проверке файлов.
 CXX = g++
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra -pedantic -MMD -MP
 QT_FLAGS = $(shell pkg-config --cflags Qt6Widgets)

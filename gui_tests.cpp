@@ -1,4 +1,3 @@
-// Проверяет реальные формы и кнопки Qt в отдельном временном каталоге.
 #include "dialogs.hpp"
 #include "window.hpp"
 #include "errors.hpp"
@@ -65,7 +64,6 @@ int main(int argc, char** argv) {
     QTemporaryDir dir;
     check(dir.isValid(), "не создан временный каталог");
     filesystem::path path = dir.path().toStdString();
-    // Таймер вводит значения тогда, когда диалог начинает обрабатывать события.
     QTimer::singleShot(0, [] {
         auto w = modal();
         field<QLineEdit>(w, "login")->setText("klad");
@@ -176,7 +174,6 @@ int main(int argc, char** argv) {
     check(grid->rowCount() == 100 && grid->item(0,0)->text() == "0", "возврат к началу");
     field<QLineEdit>(&list, "search")->setText("несуществующая модель"); click(&list, "find");
     check(grid->rowCount() == 0, "фильтр модели");
-    // Старое окно входа закрыто. При повторном открытии пауза остаётся в силе.
     for (int i = 0; i < 5; ++i) {
         try { signIn(path, "klad", "неверно"); }
         catch (const InputError&) {}

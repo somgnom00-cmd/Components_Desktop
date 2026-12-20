@@ -15,7 +15,6 @@
 
 using namespace std;
 
-// Ошибка ввода остаётся под полями, чтобы пользователь мог исправить одно значение.
 static QLabel* errorLabel(QFormLayout& form) {
     auto label = new QLabel;
     label->setObjectName("error");
@@ -93,7 +92,6 @@ optional<Key> loginDialog(const filesystem::path& directory) {
     return result;
 }
 
-// Для числового поля диапазон задаётся сразу в виджете и повторно проверяется в реестре.
 static void numberBox(QSpinBox& box, int max, int initial) {
     box.setRange(0, max);
     box.setValue(initial);
