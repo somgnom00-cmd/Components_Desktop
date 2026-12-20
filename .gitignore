@@ -1,0 +1,9 @@
+data/
+*.o
+*.d
+/components
+/unit_tests
+/gui_tests
+*.tar
+*.tar.gz
+*.AppImage
