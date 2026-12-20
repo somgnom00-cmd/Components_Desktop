@@ -24,8 +24,9 @@ static QLabel* errorLabel(QFormLayout& form) {
     return label;
 }
 
-optional<Key> loginDialog(const filesystem::path& directory) {
-    const bool creating = !accountExists(directory);
+optional<Profile> loginDialog(const filesystem::path& directory) {
+    const bool first = !accountExists(directory);
+    bool creating = first;
     if (creating && (dataFileExists(directory / "components.bin") ||
                      dataFileExists(directory / "low_stock.bin")))
         throw FileError("Учётная запись не найдена. Восстановите папку data из резервной копии.");
@@ -35,7 +36,8 @@ optional<Key> loginDialog(const filesystem::path& directory) {
     QFormLayout form(&dialog);
     form.setContentsMargins(22, 18, 22, 20);
     form.setVerticalSpacing(11);
-    form.addRow(new QLabel(creating ? "<h2>Создание учётной записи</h2>" : "<h2>Вход на склад</h2>"));
+    QLabel heading;
+    form.addRow(&heading);
     QLineEdit name, password, repeat;
     name.setObjectName("login"); password.setObjectName("password"); repeat.setObjectName("repeat");
     name.setPlaceholderText("От 1 до 128 байт");
@@ -44,16 +46,23 @@ optional<Key> loginDialog(const filesystem::path& directory) {
     if (creating) password.setPlaceholderText("Не менее 8 символов");
     form.addRow("Логин", &name);
     form.addRow("Пароль", &password);
-    if (creating) form.addRow("Повторите пароль", &repeat);
+    QLabel repeatLabel("Повторите пароль");
+    form.addRow(&repeatLabel, &repeat);
+    QLabel hint("У нового пользователя будет отдельный пустой склад.");
+    form.addRow(&hint);
     auto error = errorLabel(form);
     QDialogButtonBox buttons;
     auto ok = buttons.addButton(creating ? "Создать учётную запись" : "Войти", QDialogButtonBox::AcceptRole);
     ok->setObjectName("submit"); ok->setDefault(true);
     buttons.addButton("Выход", QDialogButtonBox::RejectRole);
     form.addRow(&buttons);
-    optional<Key> result;
+    QPushButton toggle;
+    toggle.setObjectName("switchMode");
+    toggle.setAutoDefault(false);
+    if (!first) form.addRow(&toggle);
+    optional<Profile> result;
     QTimer clock;
-    int seconds = creating ? 0 : loginWait(directory);
+    int seconds = 0;
     auto showWait = [&] {
         ok->setEnabled(seconds == 0);
         if (seconds > 0) {
@@ -65,14 +74,44 @@ optional<Key> loginDialog(const filesystem::path& directory) {
         }
     };
     QObject::connect(&clock, &QTimer::timeout, &dialog, [&] { --seconds; showWait(); });
-    showWait();
+    auto updateWait = [&] {
+        try {
+            seconds = creating ? 0 : profileWait(directory, name.text().toStdString());
+            showWait();
+        } catch (const exception& e) {
+            clock.stop();
+            ok->setEnabled(false);
+            error->setText(QString::fromUtf8(e.what()));
+        }
+    };
+    auto updateMode = [&] {
+        heading.setText(creating ? "<h2>Создание учётной записи</h2>" : "<h2>Вход на склад</h2>");
+        repeatLabel.setVisible(creating);
+        repeat.setVisible(creating);
+        hint.setVisible(creating);
+        password.setPlaceholderText(creating ? "Не менее 8 символов" : "");
+        ok->setText(creating ? "Создать учётную запись" : "Войти");
+        toggle.setText(creating ? "Вернуться ко входу" : "Создать учётную запись");
+        password.clear();
+        repeat.clear();
+        name.clear();
+        name.setFocus();
+        updateWait();
+        dialog.adjustSize();
+    };
+    QObject::connect(&toggle, &QPushButton::clicked, &dialog, [&] {
+        creating = !creating;
+        updateMode();
+    });
+    QObject::connect(&name, &QLineEdit::textChanged, &dialog, updateWait);
+    updateMode();
     QObject::connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(ok, &QPushButton::clicked, [&] {
         try {
             auto login = name.text().toStdString();
             auto secret = password.text().toStdString();
-            if (creating) result = registerUser(directory, login, secret, repeat.text().toStdString());
-            else result = signIn(directory, login, secret);
+            if (creating) result = createProfile(directory, login, secret, repeat.text().toStdString());
+            else result = openProfile(directory, login, secret);
             dialog.accept();
         } catch (const exception& e) {
             error->setText(QString::fromUtf8(e.what()));
@@ -80,9 +119,9 @@ optional<Key> loginDialog(const filesystem::path& directory) {
                 password.clear();
                 password.setFocus();
                 try {
-                    seconds = loginWait(directory);
+                    seconds = profileWait(directory, name.text().toStdString());
                     if (seconds > 0) showWait();
-                } catch (const FileError& problem) {
+                } catch (const exception& problem) {
                     error->setText(QString::fromUtf8(problem.what()));
                 }
             }

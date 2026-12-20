@@ -2,7 +2,7 @@ CXX = g++
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra -pedantic -MMD -MP
 QT_FLAGS = $(shell pkg-config --cflags Qt6Widgets)
 QT_LIBS = $(shell pkg-config --libs Qt6Widgets)
-CORE = component.o files.o integrity.o account.o storage.o inventory.o
+CORE = profiles.o component.o files.o integrity.o account.o storage.o inventory.o
 UI = dialogs.o window.o
 
 .PHONY: all run test clean check-qt

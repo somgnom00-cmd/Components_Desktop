@@ -1,5 +1,5 @@
 #pragma once
-#include "account.hpp"
+#include "profiles.hpp"
 #include "component.hpp"
 #include <optional>
 #include <functional>
@@ -7,7 +7,7 @@
 
 using namespace std;
 
-optional<Key> loginDialog(const filesystem::path& directory);
+optional<Profile> loginDialog(const filesystem::path& directory);
 
 bool componentDialog(QWidget* parent, const Component* old,
                      const function<void(const Component&)>& save);

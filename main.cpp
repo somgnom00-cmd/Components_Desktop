@@ -32,9 +32,10 @@ int main(int argc, char* argv[]) {
         filesystem::create_directories(directory, error);
         if (error) throw FileError("Рабочий каталог недоступен.");
         DirectoryLock lock(directory);
-        auto key = loginDialog(directory);
-        if (!key) return 0;
-        StockWindow window(directory, *key);
+        auto profile = loginDialog(directory);
+        if (!profile) return 0;
+        StockWindow window(profile->directory, profile->key);
+        window.setWindowTitle("Склад комплектующих: " + QString::fromStdString(profile->login));
         window.show();
         return app.exec();
     } catch (const exception& e) {

@@ -1,3 +1,5 @@
+#include <ctime>
+#include "profiles.hpp"
 #include "account.hpp"
 #include "inventory.hpp"
 #include "errors.hpp"
@@ -63,6 +65,30 @@ static void scenario(const fs::path& dir) {
     const string initial = bytes(main);
     check(initial.size() == 32 + 3 * 248, "Размер файла");
     rejects([&]{ db.create(); }, "уже существует");
+    auto old = openProfile(dir, "klad", "контроль123");
+    check(old.directory == dir && sameKey(old.key,key), "Совместимость со старым складом");
+    rejects([&]{ createProfile(dir," klad ","12345678","12345678"); }, "занят");
+    rejects([&]{ createProfile(dir,"второй","12345678","ошибка"); }, "не совпадают");
+    auto other = createProfile(dir,"второй","12345678","12345678");
+    check(other.directory.parent_path()==dir && !sameKey(other.key,key), "Разделение профилей");
+    rejects([&]{ createProfile(dir,"второй","12345678","12345678"); }, "занят");
+    rejects([&]{ openProfile(dir,"второй","контроль123"); }, "Неверный");
+    Inventory own(other.directory, other.key);
+    check(!own.exists(FileKind::Main) && !own.exists(FileKind::Selection), "Чужой склад");
+    auto fresh = own.create();
+    fresh.add(a);
+    fresh.finish();
+    own.moveStock("SSD-01", 6);
+    own.selectLow();
+    auto again = openProfile(dir," второй ","12345678");
+    Inventory secondStock(again.directory,again.key);
+    check(secondStock.summary().units==8 && db.summary().units==7, "Смешались остатки");
+    check(bytes(main)==initial && !fs::exists(second), "Изменился исходный склад");
+    auto third = createProfile(dir,"../третий","12345678","12345678");
+    check(third.directory.parent_path()==dir && third.directory!=other.directory, "Путь склада");
+    put(other.directory/"attempts.txt","5 "+to_string(time(nullptr)));
+    check(profileWait(dir,"второй")>0 && profileWait(dir,"klad")==0, "Общая блокировка");
+    cout << "Раздельные склады и повторный вход проверены.\n";
     cout << "К03 — создание основного файла\n";
     size_t count = 0;
     auto input = db.open(FileKind::Main);

@@ -81,9 +81,30 @@ int main(int argc, char** argv) {
         check(field<QLabel>(w, "error")->text().contains("Неверный логин или пароль"), "ошибка входа");
         field<QLineEdit>(w, "password")->setText("test-password"); click(w, "submit");
     });
-    auto key = loginDialog(path); check(key && sameKey(*key, *first), "повторный вход");
+    auto key = loginDialog(path); check(key && sameKey(key->key, first->key), "повторный вход");
 
-    StockWindow window(path, *key); window.show(); app.processEvents();
+    QTimer::singleShot(0, [] {
+        auto w = modal();
+        click(w, "switchMode");
+        check(field<QLineEdit>(w,"repeat")->isVisible(), "поле подтверждения");
+        field<QLineEdit>(w,"login")->setText("second");
+        field<QLineEdit>(w,"password")->setText("new-password");
+        field<QLineEdit>(w,"repeat")->setText("new-password");
+        click(w, "submit");
+    });
+    auto second = loginDialog(path);
+    check(second && second->directory!=path, "новый склад");
+    QTimer::singleShot(0, [] {
+        auto w = modal();
+        click(w, "switchMode");
+        click(w, "switchMode");
+        field<QLineEdit>(w,"login")->setText("second");
+        field<QLineEdit>(w,"password")->setText("new-password");
+        click(w, "submit");
+    });
+    auto reopened = loginDialog(path);
+    check(reopened && reopened->directory==second->directory, "повторный вход второго");
+    StockWindow window(path, key->key); window.show(); app.processEvents();
     auto table = field<QTableWidget>(&window, "stock");
     QTimer::singleShot(0, [] { choose("Отмена"); });
     click(&window, "create"); check(!filesystem::exists(path / "components.bin"), "отмена создания");
@@ -156,7 +177,7 @@ int main(int argc, char** argv) {
     QTimer::singleShot(0, [] { choose("Удалить"); }); click(&window, "delete");
     check(table->rowCount() == 1 && table->item(0,0)->text() == "SSD-02", "удаление");
     QTemporaryDir big;
-    Inventory db(big.path().toStdString(), *key);
+    Inventory db(big.path().toStdString(), key->key);
     auto base = db.create();
     for (int i = 0; i < 101; ++i) {
         Component item{"N","ОЗУ","ValueRAM","Kingston",i,3,200,0};
@@ -164,7 +185,7 @@ int main(int argc, char** argv) {
         base.add(item);
     }
     base.finish();
-    StockWindow list(big.path().toStdString(), *key);
+    StockWindow list(big.path().toStdString(), key->key);
     list.show();
     auto grid = field<QTableWidget>(&list, "stock");
     check(grid->rowCount() == 100, "первая страница");
